@@ -72,6 +72,83 @@ function shouldUseSupabaseCounter(): boolean {
   );
 }
 
+/**
+ * Persists a demo-mode session in Supabase when configured so serverless
+ * deployments (e.g. Vercel) share submissions across lambda instances.
+ */
+async function saveDemoSubmissionToSupabase(session: Session): Promise<void> {
+  if (!shouldUseSupabaseCounter()) return;
+  try {
+    const client = await getCounterSupabaseClient();
+    if (!client) return;
+    await withTimeout(
+      client.from("demo_submissions").upsert({
+        id: session.id,
+        code: session.code ?? null,
+        status: session.status,
+        mode: session.mode,
+        payload: session,
+        updated_at: new Date().toISOString(),
+      }),
+      2500,
+    );
+  } catch {
+    // Fall back silently to local file/memory store if table is not yet migrated or unreachable.
+  }
+}
+
+async function getDemoSubmissionsFromSupabase(): Promise<Session[]> {
+  if (!shouldUseSupabaseCounter()) return [];
+  try {
+    const client = await getCounterSupabaseClient();
+    if (!client) return [];
+    const { data, error } = await withTimeout(
+      client
+        .from("demo_submissions")
+        .select("payload")
+        .order("updated_at", { ascending: false }),
+      2500,
+    );
+    if (error || !Array.isArray(data)) return [];
+    return data
+      .map((row) => (row as { payload?: Session }).payload)
+      .filter((s): s is Session => Boolean(s && typeof s === "object" && s.id));
+  } catch {
+    return [];
+  }
+}
+
+async function removeDemoSubmissionFromSupabase(codeOrId: string): Promise<void> {
+  if (!shouldUseSupabaseCounter()) return;
+  try {
+    const client = await getCounterSupabaseClient();
+    if (!client) return;
+    await withTimeout(
+      client
+        .from("demo_submissions")
+        .delete()
+        .or(`id.eq.${codeOrId},code.eq.${codeOrId}`),
+      2500,
+    );
+  } catch {
+    // Silent fallback
+  }
+}
+
+async function resetDemoSubmissionsInSupabase(): Promise<void> {
+  if (!shouldUseSupabaseCounter()) return;
+  try {
+    const client = await getCounterSupabaseClient();
+    if (!client) return;
+    await withTimeout(
+      client.from("demo_submissions").delete().neq("id", ""),
+      2500,
+    );
+  } catch {
+    // Silent fallback
+  }
+}
+
 async function getCounterSupabaseClient() {
   const { serverAdminSupabase } = await import("./supabase.server");
   const admin = serverAdminSupabase();
@@ -539,6 +616,9 @@ export async function saveDemoSubmission(session: Session) {
       await writeFile(cwdPath, JSON.stringify(cwdList, null, 2), "utf-8").catch(() => {});
     } catch {}
   }
+
+  // 4. Persist to Supabase demo_submissions when configured (shared across serverless instances)
+  await saveDemoSubmissionToSupabase(session);
 }
 
 function mergeSubmissionIntoMap(map: Map<string, Session>, s: Session, overrides?: Partial<Session>) {
@@ -599,10 +679,15 @@ async function readCounterZeroState(): Promise<boolean> {
 export async function getDemoSubmissions(): Promise<Session[]> {
   const mergedMap = new Map<string, Session>();
 
-  // 1. Repository cwd submissions & runtime demo data directory (/tmp in serverless lambdas)
-  const cwdList = await readSubmissionsFromFile(path.join(getCwdDataDir(), "submissions.json"));
-  const demoList = await readSubmissionsFromFile(path.join(getDemoDataDir(), "submissions.json"));
-  const hasStoredSubmissions = cwdList.length > 0 || demoList.length > 0;
+  // 1. Repository cwd submissions, runtime demo data directory (/tmp in serverless lambdas),
+  //    and shared Supabase demo_submissions store (when configured)
+  const [cwdList, demoList, supabaseList] = await Promise.all([
+    readSubmissionsFromFile(path.join(getCwdDataDir(), "submissions.json")),
+    readSubmissionsFromFile(path.join(getDemoDataDir(), "submissions.json")),
+    getDemoSubmissionsFromSupabase(),
+  ]);
+  const hasStoredSubmissions =
+    cwdList.length > 0 || demoList.length > 0 || supabaseList.length > 0;
   const counterIsZero = await readCounterZeroState();
 
   // If workspace data was reset to zero and no stored submissions exist, do not resurrect stale RAM or cookie state
@@ -624,6 +709,9 @@ export async function getDemoSubmissions(): Promise<Session[]> {
     mergeSubmissionIntoMap(mergedMap, s);
   }
   for (const s of demoList) {
+    mergeSubmissionIntoMap(mergedMap, s);
+  }
+  for (const s of supabaseList) {
     mergeSubmissionIntoMap(mergedMap, s);
   }
 
@@ -707,6 +795,8 @@ export async function removeDemoSubmission(code: string) {
   } catch {
     // Outside request context or read-only render
   }
+
+  await removeDemoSubmissionFromSupabase(code);
 }
 
 export async function resetResearchData(): Promise<{ ok: boolean; message: string }> {
@@ -741,8 +831,9 @@ export async function resetResearchData(): Promise<{ ok: boolean; message: strin
     jar.delete("cc_pid");
   } catch {}
 
-  // 4. Reset remote Supabase participant counter if configured (in both demo and research modes)
+  // 4. Reset remote Supabase participant counter and demo_submissions if configured
   await resetSupabaseParticipantCounter(0);
+  await resetDemoSubmissionsInSupabase();
 
   // 5. In research mode, clear remote Supabase participant tables if configured
   if (isResearch()) {
