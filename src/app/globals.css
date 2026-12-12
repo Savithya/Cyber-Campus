@@ -3194,11 +3194,31 @@ input::placeholder {
 
 .admin-top {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 15px;
-  font-size: 10px;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  font-size: 12.5px;
   color: var(--muted);
-  margin-bottom: 32px;
+  margin-bottom: 28px;
+}
+
+.admin-top-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+}
+
+.admin-tz-badge {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  background: var(--card-bg);
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
 }
 
 .admin-top strong {
@@ -6679,41 +6699,281 @@ select.workspace-select,
 .admin-top-right-group {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
 .admin-sync-badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--muted);
-  background: var(--card-bg);
-  border: 1px solid var(--border);
-  padding: 4px 10px;
+  gap: 7px;
+  min-height: 38px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--teal);
+  background: var(--teal-bg);
+  border: 1px solid var(--teal-border);
+  padding: 0 13px;
   border-radius: 999px;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.admin-action-buttons {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-refresh-btn,
+.admin-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.16s ease,
+    transform 0.12s ease;
 }
 
 .admin-refresh-btn {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1.5px solid #3b82f6;
+  box-shadow: 0 1px 3px rgba(37, 99, 235, 0.14);
+}
+
+.admin-refresh-btn:hover:not(:disabled) {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+  transform: translateY(-1px);
+}
+
+.admin-refresh-btn.is-refreshed,
+[data-theme="dark"] .admin-refresh-btn.is-refreshed,
+.dark .admin-refresh-btn.is-refreshed,
+[data-theme="cyber"] .admin-refresh-btn.is-refreshed,
+.cyber .admin-refresh-btn.is-refreshed {
+  background: var(--teal-bg);
+  border-color: var(--teal);
+  color: var(--teal);
+}
+
+.admin-refresh-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+[data-theme="dark"] .admin-refresh-btn,
+.dark .admin-refresh-btn {
+  background: rgba(59, 130, 246, 0.16);
+  border-color: rgba(96, 165, 250, 0.6);
+  color: #bfdbfe;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="dark"] .admin-refresh-btn:hover:not(:disabled),
+.dark .admin-refresh-btn:hover:not(:disabled) {
+  background: #2563eb;
+  border-color: #60a5fa;
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.4);
+}
+
+[data-theme="cyber"] .admin-refresh-btn,
+.cyber .admin-refresh-btn {
+  background: rgba(6, 182, 212, 0.15);
+  border-color: rgba(34, 211, 238, 0.6);
+  color: #a5f3fc;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme="cyber"] .admin-refresh-btn:hover:not(:disabled),
+.cyber .admin-refresh-btn:hover:not(:disabled) {
+  background: rgba(6, 182, 212, 0.3);
+  border-color: #22d3ee;
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(6, 182, 212, 0.35);
+}
+
+.admin-reset-btn {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1.5px solid #f87171;
+  box-shadow: 0 1px 3px rgba(220, 38, 38, 0.12);
+}
+
+.admin-reset-btn:hover:not(:disabled) {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.28);
+  transform: translateY(-1px);
+}
+
+.admin-reset-btn:focus-visible {
+  outline: 2px solid #ef4444;
+  outline-offset: 2px;
+}
+
+[data-theme="dark"] .admin-reset-btn,
+.dark .admin-reset-btn,
+[data-theme="cyber"] .admin-reset-btn,
+.cyber .admin-reset-btn {
+  background: rgba(239, 68, 68, 0.15);
+  border-color: rgba(248, 113, 113, 0.6);
+  color: #fecaca;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="dark"] .admin-reset-btn:hover:not(:disabled),
+.dark .admin-reset-btn:hover:not(:disabled),
+[data-theme="cyber"] .admin-reset-btn:hover:not(:disabled),
+.cyber .admin-reset-btn:hover:not(:disabled) {
+  background: #dc2626;
+  border-color: #f87171;
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(239, 68, 68, 0.38);
+}
+
+.admin-refresh-btn:active:not(:disabled),
+.admin-reset-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.admin-refresh-btn:disabled,
+.admin-reset-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Reset Confirmation Modal */
+.admin-confirm-dialog {
+  max-width: 440px;
+}
+
+.admin-confirm-icon {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  background: var(--card-bg);
-  color: var(--ink);
-  border: 1px solid var(--border);
-  padding: 5px 12px;
-  border-radius: 8px;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+  flex-shrink: 0;
+}
+
+[data-theme="dark"] .admin-confirm-icon,
+.dark .admin-confirm-icon,
+[data-theme="cyber"] .admin-confirm-icon,
+.cyber .admin-confirm-icon {
+  background: rgba(239, 68, 68, 0.16);
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.4);
+}
+
+.admin-confirm-desc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.admin-confirm-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.admin-confirm-cancel,
+.admin-confirm-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 9px 18px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 650;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
-.admin-refresh-btn:hover {
-  background: var(--hover-bg, rgba(124, 108, 252, 0.1));
-  border-color: var(--primary);
-  color: var(--primary);
+.admin-confirm-cancel {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1.5px solid var(--border-strong);
+}
+
+.admin-confirm-cancel:hover:not(:disabled) {
+  background: var(--card-hover);
+  border-color: var(--ink);
+}
+
+.admin-confirm-danger {
+  background: #dc2626;
+  color: #ffffff;
+  border: 1.5px solid #dc2626;
+  box-shadow: 0 2px 10px rgba(220, 38, 38, 0.28);
+}
+
+.admin-confirm-danger:hover:not(:disabled) {
+  background: #b91c1c;
+  border-color: #b91c1c;
+}
+
+.admin-confirm-cancel:disabled,
+.admin-confirm-danger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .admin-top-right-group {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .admin-action-buttons {
+    width: 100%;
+  }
+
+  .admin-refresh-btn,
+  .admin-reset-btn {
+    flex: 1 1 auto;
+    min-height: 42px;
+  }
+
+  .admin-confirm-actions {
+    flex-direction: column-reverse;
+  }
+
+  .admin-confirm-cancel,
+  .admin-confirm-danger {
+    width: 100%;
+  }
 }
 
 .demo-card {

@@ -54,7 +54,7 @@ import {
   colomboTime,
 } from "@/lib/analytics";
 import { downloadChart } from "@/lib/chart-download";
-import { exportKinds, toCsv } from "@/lib/csv";
+import { exportKinds, toCsv, type ExportKind } from "@/lib/csv";
 import { scoreSummary, computeThreatMetrics } from "@/lib/scoring";
 import { api } from "@/lib/client";
 import type { Session, Filters, Question, Scenario, Attempt } from "@/lib/types";
@@ -281,6 +281,25 @@ export default function Admin({
     sessions.filter((s) => s.mode !== "practice")
   );
   const [liveRefreshing, setLiveRefreshing] = useState(false);
+  const [justRefreshed, setJustRefreshed] = useState(false);
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
+
+  useEffect(() => {
+    if (!justRefreshed) return;
+    const t = setTimeout(() => setJustRefreshed(false), 1800);
+    return () => clearTimeout(t);
+  }, [justRefreshed]);
+
+  useEffect(() => {
+    if (!showResetConfirm) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !resetting) {
+        setShowResetConfirm(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [showResetConfirm, resetting]);
 
   useEffect(() => {
     setLiveSessions(sessions.filter((s) => s.mode !== "practice"));
@@ -973,59 +992,50 @@ export default function Admin({
               <span className="admin-status-dot online" />
               <span>Workspace Sync Active</span>
             </span>
-            <button
-              type="button"
-              className="admin-refresh-btn"
-              disabled={liveRefreshing || resetting}
-              onClick={async () => {
-                setLiveRefreshing(true);
-                try {
-                  await fetchLatestWorkspaceData();
-                  router.refresh();
-                } finally {
-                  setLiveRefreshing(false);
-                }
-              }}
-              title="Refresh workspace parts with latest participant responses"
-              aria-label="Refresh workspace data"
-            >
-              <RotateCcw size={13} className={liveRefreshing ? "animate-spin" : ""} />
-              <span>{liveRefreshing ? "Refreshing…" : "Refresh"}</span>
-            </button>
-            <button
-              type="button"
-              className="admin-reset-btn"
-              disabled={resetting}
-              onClick={async () => {
-                if (
-                  !window.confirm(
-                    "Reset all participant submissions and workspace counters to zero? This cannot be undone.",
-                  )
-                ) {
-                  return;
-                }
-                setResetting(true);
-                setError("");
-                try {
-                  await api("admin/reset");
-                  setLiveSessions([]);
-                  router.refresh();
-                } catch (err) {
-                  setError(
-                    err instanceof Error
-                      ? err.message
-                      : "Unable to reset workspace data.",
-                  );
-                } finally {
-                  setResetting(false);
-                }
-              }}
-              title="Remove all participant submissions and reset workspace counters to zero"
-              aria-label="Reset workspace data"
-            >
-              <Trash2 size={13} />
-              <span>{resetting ? "Resetting…" : "Reset Data"}</span>
-            </button>
+            <div className="admin-action-buttons" role="group" aria-label="Workspace actions">
+              <button
+                type="button"
+                className={`admin-refresh-btn${justRefreshed ? " is-refreshed" : ""}`}
+                disabled={liveRefreshing || resetting}
+                onClick={async () => {
+                  setLiveRefreshing(true);
+                  setJustRefreshed(false);
+                  try {
+                    await fetchLatestWorkspaceData();
+                    router.refresh();
+                    setJustRefreshed(true);
+                  } finally {
+                    setLiveRefreshing(false);
+                  }
+                }}
+                title="Refresh workspace parts with latest participant responses"
+                aria-label="Refresh workspace data"
+              >
+                {justRefreshed ? (
+                  <Check size={15} strokeWidth={2.4} />
+                ) : (
+                  <RotateCcw size={15} strokeWidth={2.2} className={liveRefreshing ? "animate-spin" : ""} />
+                )}
+                <span>
+                  {liveRefreshing
+                    ? "Refreshing…"
+                    : justRefreshed
+                      ? "Updated"
+                      : "Refresh"}
+                </span>
+              </button>
+              <button
+                type="button"
+                className="admin-reset-btn"
+                disabled={resetting || liveRefreshing}
+                onClick={() => setShowResetConfirm(true)}
+                title="Remove all participant submissions and reset workspace counters to zero"
+                aria-label="Reset workspace data"
+              >
+                <Trash2 size={15} strokeWidth={2.2} />
+                <span>{resetting ? "Resetting…" : "Reset Data"}</span>
+              </button>
+            </div>
             {!demo && (
               <button
                 type="button"
@@ -1038,11 +1048,88 @@ export default function Admin({
                 title="Sign out of researcher session"
                 aria-label="Sign out of researcher session"
               >
-                <LogOut size={14} /> <span>Sign out</span>
+                <LogOut size={15} /> <span>Sign out</span>
               </button>
             )}
           </div>
         </div>
+
+        {showResetConfirm && (
+          <div
+            className="modal-backdrop"
+            role="presentation"
+            onClick={() => {
+              if (!resetting) setShowResetConfirm(false);
+            }}
+          >
+            <div
+              className="modal-dialog admin-confirm-dialog"
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="reset-workspace-dialog-title"
+              aria-describedby="reset-workspace-dialog-desc"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="modal-header">
+                <div className="modal-title" id="reset-workspace-dialog-title">
+                  <span className="admin-confirm-icon">
+                    <AlertTriangle size={18} />
+                  </span>
+                  <span>Reset all workspace data?</span>
+                </div>
+                <button
+                  type="button"
+                  className="close-btn"
+                  disabled={resetting}
+                  onClick={() => setShowResetConfirm(false)}
+                  aria-label="Close confirmation dialog"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+              <p id="reset-workspace-dialog-desc" className="admin-confirm-desc">
+                This will permanently delete all participant submissions and reset workspace counters back to zero. This action cannot be undone.
+              </p>
+              <div className="admin-confirm-actions">
+                <button
+                  type="button"
+                  className="admin-confirm-cancel"
+                  disabled={resetting}
+                  onClick={() => setShowResetConfirm(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="admin-confirm-danger"
+                  disabled={resetting}
+                  onClick={async () => {
+                    setResetting(true);
+                    setError("");
+                    try {
+                      await api("admin/reset");
+                      setLiveSessions([]);
+                      setShowResetConfirm(false);
+                      router.refresh();
+                    } catch (err) {
+                      setShowResetConfirm(false);
+                      setError(
+                        err instanceof Error
+                          ? err.message
+                          : "Unable to reset workspace data.",
+                      );
+                    } finally {
+                      setResetting(false);
+                    }
+                  }}
+                >
+                  <Trash2 size={15} strokeWidth={2.2} />
+                  <span>{resetting ? "Resetting Data…" : "Yes, Reset All Data"}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {error && <ErrorBox message={error} />}
 
@@ -2743,44 +2830,66 @@ export default function Admin({
         {active === "exports" && (
           <div className="space-y-6">
             <div className="export-grid">
-              {exportKinds.map((kind, i) => (
-                <div className="card" key={kind}>
-                  <span className="icon-tile lavender">
-                    <Download size={23} />
-                  </span>
-                  <h2>{kind}.csv</h2>
-                  <p>
-                    {
-                      [
-                        "One submitted participant per row. Raw codes, exact labels, missing statuses, versions, and Colombo UTC timestamps.",
-                        "One row per participant and question. Section, role, dimension, value, label, and missing status.",
-                        "Learning attempts and replays, kept separate from baseline responses. Includes versions, elapsed time, and first-attempt points.",
-                        `Option counts, valid-response percentages, valid n, missing n, and active filters for all ${questions.length} questions.`,
-                        "The complete instrument, option order and codes, measurement levels, and missing-value rules.",
-                      ][i]
-                    }
-                  </p>
-                  <a
-                    className="button secondary"
-                    href={
-                      "/api/" +
-                      (demo ? "demo" : "admin") +
-                      "/export?kind=" +
-                      kind +
-                      (query ? "&" + query : "")
-                    }
-                  >
-                    Download CSV
-                  </a>
-                </div>
-              ))}
+              {exportKinds.map((kind) => {
+                const exportMeta: Record<
+                  ExportKind,
+                  { filename: string; description: string }
+                > = {
+                  responses: {
+                    filename: "Responses.csv",
+                    description:
+                      "Clean wide dataset: one submitted participant per row with participant code, Colombo/UTC timestamp, and Q1–Q25 responses.",
+                  },
+                  "game-attempts": {
+                    filename: "game-attempts.csv",
+                    description:
+                      "Learning attempts and replays, kept separate from baseline responses. Includes versions, elapsed time, and first-attempt points.",
+                  },
+                  "threat-metrics": {
+                    filename: "threat-metrics.csv",
+                    description:
+                      "Participant-level simulated privacy risk scores and unsafe decision rates across IV1–IV5 threat modules.",
+                  },
+                  "question-summary": {
+                    filename: "question-summary.csv",
+                    description: `Option counts, valid-response percentages, valid n, missing n, and active filters for all ${questions.length} questions.`,
+                  },
+                  codebook: {
+                    filename: "codebook.csv",
+                    description:
+                      "The complete instrument, option order and codes, measurement levels, and missing-value rules.",
+                  },
+                };
+                const item = exportMeta[kind];
+                return (
+                  <div className="card" key={kind}>
+                    <span className="icon-tile lavender">
+                      <Download size={23} />
+                    </span>
+                    <h2>{item.filename}</h2>
+                    <p>{item.description}</p>
+                    <a
+                      className="button secondary"
+                      href={
+                        "/api/" +
+                        (demo ? "demo" : "admin") +
+                        "/export?kind=" +
+                        kind +
+                        (query ? "&" + query : "")
+                      }
+                    >
+                      Download CSV
+                    </a>
+                  </div>
+                );
+              })}
             </div>
 
             <div className="card prose">
               <h2>Built for Transparent Academic Analysis</h2>
               <p>
                 Exports use UTF-8 with a BOM for Excel, quoted text, numeric code columns,
-                and formula-injection protection for text. Active filters and inclusion rules are in each data export.
+                and formula-injection protection for text. Active filters are recorded in each data export.
                 Withdrawn records, unsubmitted drafts, and practice-only sessions are excluded.
               </p>
               <p>

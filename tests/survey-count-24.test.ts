@@ -121,18 +121,31 @@ describe("24-question survey counts and reporting", () => {
     expect(html).not.toContain("Phishing Email Identification");
   });
 
-  it("exports answered_count=24 and missing_count=0 in responses-wide CSV for complete submissions", () => {
-    const csv = exportCsv("responses-wide", [buildSession()], {}, true);
+  it("exports answered_count=24 in clean responses CSV for complete submissions", () => {
+    const csv = exportCsv("responses", [buildSession()], {}, true);
     const lines = csv.trim().split(/\r?\n/);
     const headers = lines[0].split(",");
     const row = lines[1].split(",");
 
     const answeredIdx = headers.indexOf('"answered_count"');
-    const missingIdx = headers.indexOf('"missing_count"');
 
     expect(answeredIdx).toBeGreaterThan(-1);
-    expect(missingIdx).toBeGreaterThan(-1);
+    expect(headers.indexOf('"Q1_missing_status"')).toBe(-1);
     expect(row[answeredIdx]).toBe("24");
-    expect(row[missingIdx]).toBe("0");
+  });
+
+  it("renders Responses.csv and removes responses-wide.csv and responses-long.csv on the Data Export view", () => {
+    const html = renderToString(
+      React.createElement(Admin, {
+        sessions: [buildSession()],
+        demo: true,
+        path: ["exports"],
+      }),
+    );
+
+    expect(html).toContain("Responses.csv");
+    expect(html).toContain("/api/demo/export?kind=responses");
+    expect(html).not.toContain("responses-wide.csv");
+    expect(html).not.toContain("responses-long.csv");
   });
 });

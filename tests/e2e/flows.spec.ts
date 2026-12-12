@@ -135,7 +135,7 @@ test("locked games, unauthorised admin, cross-origin writes and separate demo fi
   expect((await page.request.get("/api/scenarios")).status()).toBe(403);
   expect((await page.request.get("/api/admin/data")).ok()).toBe(false);
   expect(
-    (await page.request.get("/api/admin/export?kind=responses-wide")).ok(),
+    (await page.request.get("/api/admin/export?kind=responses")).ok(),
   ).toBe(false);
   expect(
     (await page.request.post("/api/session/start", { data: {} })).status(),
@@ -291,9 +291,9 @@ test("all 25 charts, filtered CSV, downloadable charts and print report", async 
       "Year of Study: Year 1",
     );
   }
-  const csv = await (
-    await page.request.get("/api/demo/export?kind=responses-wide&Q3=1")
-  ).text();
+  const exportRes = await page.request.get("/api/demo/export?kind=responses&Q3=1");
+  expect(exportRes.headers()["content-disposition"]).toContain('filename="Responses.csv"');
+  const csv = await exportRes.text();
   expect(csv).toContain("synthetic_demo");
   expect(csv).toContain("Year of Study: Year 1");
   const svg = page.waitForEvent("download");

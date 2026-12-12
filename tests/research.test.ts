@@ -4,7 +4,7 @@ import original from "./fixtures/questionnaire.json";
 import { blankAnswers, answersSchema, startSchema } from "@/lib/validation";
 import { filterSessions, aggregateQuestion } from "@/lib/analytics";
 import { scoreDecision, scoreSummary } from "@/lib/scoring";
-import { exportCsv, csvCell } from "@/lib/csv";
+import { exportCsv, exportKinds, csvCell } from "@/lib/csv";
 import { getTestSyntheticSessions as syntheticSessions } from "./fixtures/synthetic-sessions";
 import { scenarios, answerKeys } from "@/content/scenarios.server";
 import { missions } from "@/content/missions";
@@ -178,17 +178,70 @@ describe("research CSV", () => {
     expect(csvCell(' =HYPERLINK("x")')).toContain("\"'");
     expect(csvCell(null)).toBe("");
   });
-  it("exports metadata and explicit missing statuses without private identifiers", () => {
-    const s = syntheticSessions()[0];
-    s.answers.Q1 = { value: null, status: "skipped" };
-    const csv = exportCsv("responses-wide", [s], { Q3: "1" }, true);
+  it("exports clean Responses.csv format without clutter or private identifiers", () => {
+    const base = syntheticSessions()[0];
+    const skippedSession = {
+      ...base,
+      code: "002",
+      answers: {
+        ...base.answers,
+        Q1: { value: null, status: "skipped" as const },
+      },
+    };
+    const draftSession = {
+      ...base,
+      id: "draft-1",
+      code: "001",
+      status: "draft" as const,
+    };
+    const practiceSession = {
+      ...base,
+      id: "practice-1",
+      code: "003",
+      mode: "practice" as const,
+    };
+    const earlierComplete = {
+      ...base,
+      id: "complete-1",
+      code: "001",
+    };
+
+    const csv = exportCsv(
+      "responses",
+      [skippedSession, draftSession, practiceSession, earlierComplete],
+      { Q3: "1" },
+      true,
+    );
     expect(csv.charCodeAt(0)).toBe(0xfeff);
-    expect(csv).toContain("Q25_code");
+    const lines = csv.trim().split(/\r?\n/);
+    expect(lines).toHaveLength(3); // header + 001 + 002 (draft and practice excluded)
+
+    const headers = lines[0].split(",");
+    expect(headers).toContain('"participant_code"');
+    expect(headers).toContain('"submitted_at_colombo"');
+    expect(headers).toContain('"submitted_at_utc"');
+    expect(headers).toContain('"Q25_code"');
+    expect(headers).toContain('"Q25_label"');
+    expect(headers).toContain('"answered_count"');
+    expect(headers).not.toContain('"instrument_version"');
+    expect(headers).not.toContain('"consent_version"');
+    expect(headers).not.toContain('"Q1_missing_status"');
+    expect(headers).not.toContain('"inclusion_rules"');
+
+    // Sorted numerically by participant_code (001 before 002)
+    expect(lines[1].startsWith('"001"')).toBe(true);
+    expect(lines[2].startsWith('"002"')).toBe(true);
     expect(csv).toContain("synthetic_demo");
-    expect(csv).toContain("skipped");
+    expect(csv).toContain("+05:30");
+    expect(csv).not.toContain("skipped");
     expect(csv).not.toMatch(
       /withdrawal_hash|tokenHash|owner_id|idempotencyKey/,
     );
+  });
+  it("includes responses and removes responses-wide and responses-long from exportKinds", () => {
+    expect(exportKinds).toContain("responses");
+    expect(exportKinds).not.toContain("responses-wide");
+    expect(exportKinds).not.toContain("responses-long");
   });
   it("exports all questionnaire questions, every category, and no invented composite", () => {
     const csv = exportCsv("codebook", [], {});

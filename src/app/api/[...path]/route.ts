@@ -136,12 +136,13 @@ export async function GET(req: NextRequest, ctx: Ctx) {
       const filteredData = filterSessions(data, filters);
 
       if (csvMod) {
+        const filename = kind === "responses" ? "Responses.csv" : `${kind}.csv`;
         return new NextResponse(
           csvMod.exportCsv(kind as ExportKind, filteredData, filters, demo),
           {
             headers: {
               "Content-Type": "text/csv; charset=utf-8",
-              "Content-Disposition": 'attachment; filename="' + kind + '.csv"',
+              "Content-Disposition": `attachment; filename="${filename}"`,
               "Cache-Control": "no-store, private",
             },
           },

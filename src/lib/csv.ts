@@ -19,9 +19,41 @@ export function toCsv(rows: Cell[][]) {
     "\r\n"
   );
 }
+function formatColomboTimestamp(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const ms = Date.parse(iso);
+  if (Number.isNaN(ms)) return "";
+  return (
+    new Date(ms + 5.5 * 3600_000)
+      .toISOString()
+      .replace("T", " ")
+      .slice(0, 19) + " +05:30"
+  );
+}
+
+function cleanResponseSessions(sessions: Session[]): Session[] {
+  const deduped = new Map<string, Session>();
+  for (const s of sessions) {
+    if (s.mode === "practice" || s.status === "draft") continue;
+    const key = (s.code ?? "").trim() || s.id;
+    if (!deduped.has(key)) {
+      deduped.set(key, s);
+    }
+  }
+  return [...deduped.values()].sort((a, b) => {
+    const codeA = (a.code ?? "").trim();
+    const codeB = (b.code ?? "").trim();
+    const numA = Number(codeA);
+    const numB = Number(codeB);
+    if (codeA && codeB && !Number.isNaN(numA) && !Number.isNaN(numB)) {
+      return numA - numB;
+    }
+    return codeA.localeCompare(codeB);
+  });
+}
+
 export const exportKinds = [
-  "responses-wide",
-  "responses-long",
+  "responses",
   "game-attempts",
   "threat-metrics",
   "question-summary",
@@ -41,88 +73,44 @@ export function exportCsv(
     "submitted only; drafts, withdrawn, practice-only excluded",
   ];
   const rows: Cell[][] = [];
-  if (kind === "responses-wide") {
+  if (kind === "responses") {
+    const cleaned = cleanResponseSessions(sessions);
     rows.push([
       "participant_code",
-      "instrument_version",
-      "consent_version",
-      "status",
-      "created_at_utc",
+      "submitted_at_colombo",
       "submitted_at_utc",
-      "known_prior_exposure",
-      ...questions.flatMap((q) => [
-        q.id + "_code",
-        q.id + "_label",
-        q.id + "_missing_status",
-      ]),
+      ...questions.flatMap((q) => [q.id + "_code", q.id + "_label"]),
       "answered_count",
-      "missing_count",
       "data_source",
       "active_filters",
-      "inclusion_rules",
     ]);
-    for (const s of sessions) {
-      const answered = questions.filter(
-        (q) => s.answers[q.id]?.status === "answered",
-      ).length;
+    for (const s of cleaned) {
+      let answeredCount = 0;
+      const questionCells: Cell[] = [];
+      for (const q of questions) {
+        const a = s.answers?.[q.id];
+        const matchedOption =
+          a?.status === "answered" && a.value !== null
+            ? q.options.find((o) => o.code === a.value)
+            : undefined;
+        if (matchedOption) {
+          answeredCount++;
+          questionCells.push(matchedOption.code, matchedOption.label);
+        } else {
+          questionCells.push("", "");
+        }
+      }
+      const submittedTs = s.submittedAt ?? s.createdAt ?? null;
       rows.push([
-        s.code,
-        s.instrumentVersion,
-        s.consentVersion,
-        s.status,
-        s.createdAt,
-        s.submittedAt,
-        s.priorExposure,
-        ...questions.flatMap((q) => {
-          const a = s.answers[q.id];
-          return [
-            a?.value,
-            q.options.find((o) => o.code === a?.value)?.label ?? "",
-            a?.status ?? "not_answered",
-          ];
-        }),
-        answered,
-        questions.length - answered,
-        ...meta,
+        (s.code ?? "").trim(),
+        formatColomboTimestamp(submittedTs),
+        submittedTs ?? "",
+        ...questionCells,
+        answeredCount,
+        source,
+        describeFilters(filters),
       ]);
     }
-  } else if (kind === "responses-long") {
-    rows.push([
-      "participant_code",
-      "instrument_version",
-      "consent_version",
-      "submitted_at_utc",
-      "question_id",
-      "section",
-      "variable_role",
-      "variable",
-      "dimension",
-      "code",
-      "label",
-      "missing_status",
-      "data_source",
-      "active_filters",
-      "inclusion_rules",
-    ]);
-    for (const s of sessions)
-      for (const q of questions) {
-        const a = s.answers[q.id];
-        rows.push([
-          s.code,
-          s.instrumentVersion,
-          s.consentVersion,
-          s.submittedAt,
-          q.id,
-          q.section,
-          q.role,
-          q.variable,
-          q.dimension,
-          a?.value,
-          q.options.find((o) => o.code === a?.value)?.label ?? "",
-          a?.status ?? "not_answered",
-          ...meta,
-        ]);
-      }
   } else if (kind === "game-attempts") {
     rows.push([
       "participant_code",
