@@ -1,0 +1,5 @@
+,phishing_score,pretexting_score,impersonation_score,scams_links_score
+phishing_score,1.0,0.6094,0.6261,0.612
+pretexting_score,0.6094,1.0,0.59,0.6069
+impersonation_score,0.6261,0.59,1.0,0.6055
+scams_links_score,0.612,0.6069,0.6055,1.0

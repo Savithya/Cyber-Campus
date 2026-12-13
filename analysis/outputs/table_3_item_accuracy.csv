@@ -1,0 +1,21 @@
+Question,Scenario,Domain,Correct_Count,Incorrect_Count,Accuracy_Pct,Most_Common_Distractor,Distractor_Count
+Q9,Q9: QR Quishing,Phishing,105,195,35.0,Official cafeteria discount promotion portal,107
+Q18,Q18: Bank Spoof Call,Impersonation,112,188,37.33,Legitimate bank security intervention protecting your funds,104
+Q17,Q17: Hacked Classmate IG,Impersonation,113,187,37.67,Genuine emergency request that you should immediately fund,106
+Q14,Q14: Remote Access Tech Scam,Pretexting,117,183,39.0,Standard campus Wi-Fi speed optimization procedure,121
+Q12,Q12: Academic Crisis Call,Pretexting,122,178,40.67,Emergency university IT database recovery procedure,105
+Q25,Q25: Fake Internship Scam,Scams_Links,122,178,40.67,Legitimate multinational corporate recruitment programme,98
+Q8,Q8: Vishing (2FA Theft),Phishing,123,177,41.0,Official campus IT helpdesk security troubleshooting call,100
+Q20,Q20: Telecom Data SMS Spoof,Impersonation,124,176,41.33,Official government distance learning telecommunications package,106
+Q23,Q23: Fake Payment Gateway,Scams_Links,125,175,41.67,Official university banking payment processor,107
+Q10,Q10: Malware Attachment,Phishing,126,174,42.0,Official examination branch schedule update,104
+Q7,Q7: SMS Smishing,Phishing,127,173,42.33,Official Ministry of Higher Education disbursement SMS,104
+Q21,Q21: E-Commerce Laptop Scam,Scams_Links,129,171,43.0,Authentic clearance sale of university surplus equipment,112
+Q13,Q13: Scholarship Advance-Fee,Pretexting,131,169,43.67,Legitimate international student foundation award,107
+Q22,Q22: Rental Deposit Scam,Scams_Links,132,168,44.0,Standard campus boarding reservation procedure,103
+Q24,Q24: Drive-by Download Link,Scams_Links,132,168,44.0,Official document viewer plugin required for exam files,94
+Q15,Q15: Fake Research ID Trap,Pretexting,132,168,44.0,Legitimate postgraduate research compensation process,105
+Q6,Q6: Email Phishing,Phishing,133,167,44.33,Legitimate university IT maintenance email,93
+Q16,Q16: Dean/Faculty Email Spoof,Impersonation,138,162,46.0,Official faculty departmental expenditure request,106
+Q19,Q19: Fake Student Union IG,Impersonation,138,162,46.0,Official student union lottery disbursement,96
+Q11,Q11: Authority Pretext Call,Pretexting,142,158,47.33,Official campus security incident report,92

@@ -1,0 +1,7 @@
+Variable,Shapiro_W,p_value,Decision
+phishing_score,0.9025,5.31765045793409e-13,Non-normal (p < 0.05)
+pretexting_score,0.9033,6.117764825724176e-13,Non-normal (p < 0.05)
+impersonation_score,0.9178,9.03433819246984e-12,Non-normal (p < 0.05)
+scams_links_score,0.9104,2.230654386927321e-12,Non-normal (p < 0.05)
+total_score,0.945,3.794936103784204e-09,Non-normal (p < 0.05)
+overall_pct,0.945,3.79493610378344e-09,Non-normal (p < 0.05)

@@ -1,0 +1,7 @@
+Domain_1,Domain_2,Mean_1,Mean_2,Wilcoxon_W,p_raw,p_bonferroni,Significant_0.05
+phishing_score,pretexting_score,2.047,2.147,10890.0,0.29771304174294944,1.0,False
+phishing_score,impersonation_score,2.047,2.083,9303.0,0.7422157629064027,1.0,False
+phishing_score,scams_links_score,2.047,2.133,9158.5,0.3172233943148973,1.0,False
+pretexting_score,impersonation_score,2.147,2.083,9529.5,0.5141628000568834,1.0,False
+pretexting_score,scams_links_score,2.147,2.133,10286.0,0.934365043774558,1.0,False
+impersonation_score,scams_links_score,2.083,2.133,11209.5,0.5672401850769079,1.0,False

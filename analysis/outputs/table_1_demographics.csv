@@ -1,0 +1,19 @@
+Variable,Category,Count,Percent
+Age Group (Q1),21–23 years,137,45.67
+Age Group (Q1),18–20 years,119,39.67
+Age Group (Q1),24–26 years,34,11.33
+Age Group (Q1),27 years or above,10,3.33
+Gender (Q2),Male,161,53.67
+Gender (Q2),Female,139,46.33
+Year of Study (Q3),1st year,90,30.0
+Year of Study (Q3),3rd year,76,25.33
+Year of Study (Q3),2nd year,74,24.67
+Year of Study (Q3),4th year or above,60,20.0
+Field of Study (Q4),Computing / Information Technology,79,26.33
+Field of Study (Q4),Business / Management,60,20.0
+Field of Study (Q4),Engineering,45,15.0
+Field of Study (Q4),Arts / Humanities,35,11.67
+Field of Study (Q4),Medicine / Healthcare,29,9.67
+Field of Study (Q4),Physical / Biological Sciences,21,7.0
+Field of Study (Q4),Law,19,6.33
+Field of Study (Q4),Other,12,4.0
